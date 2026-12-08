@@ -16,6 +16,7 @@ import OrbitLine from './OrbitLine'
 import Moon from './Moon'
 
 const ATMO_STRENGTH = { hot: 0.7, habitable: 1.0, gas: 0.85, ice: 0.6, exotic: 0.6 }
+const HOVER_SHELL = 1.16
 const ORBIT_COLOR = '#94a3b8'
 
 const _eclPos = new THREE.Vector3()
@@ -88,8 +89,7 @@ export default function Planet({ def }) {
 
   // volumetric hover highlight: a rim-scatter shell whose strength fades in
   const haloMaterial = useMemo(() => {
-    const shell = 1.25
-    const silhouetteCos = Math.sqrt(Math.max(1 - 1 / (shell * shell), 0.02))
+    const silhouetteCos = Math.sqrt(1 - 1 / (HOVER_SHELL * HOVER_SHELL))
     return new THREE.ShaderMaterial({
       vertexShader: atmosphereShader.vertexShader,
       fragmentShader: atmosphereShader.fragmentShader,
@@ -192,7 +192,7 @@ export default function Planet({ def }) {
 
     // hover highlight (volumetric rim shell)
     const st = useExperience.getState()
-    const target = st.hoverId === def.id ? 0.5 : st.focusId === def.id ? 0.12 : 0
+    const target = st.hoverId === def.id ? 0.4 : st.focusId === def.id ? 0.06 : 0
     const u = haloMaterial.uniforms.uStrength
     u.value = THREE.MathUtils.damp(u.value, target, 5, dt)
 
@@ -270,8 +270,8 @@ export default function Planet({ def }) {
         </group>
 
         {/* volumetric hover highlight */}
-        <mesh material={haloMaterial} scale={1.25} raycast={() => null}>
-          <sphereGeometry args={[def.radius, 32, 16]} />
+        <mesh material={haloMaterial} scale={HOVER_SHELL} raycast={() => null}>
+          <sphereGeometry args={[def.radius, 48, 24]} />
         </mesh>
 
         {hovered && !focused && (phase === 'system' || phase === 'planet' || phase === 'moon') && (
