@@ -95,7 +95,7 @@ export default function Effects() {
       // Tuning anchors — [weight, exposure] at three distance ranges:
       const NEAR = [0.18, 0.28] // sun close-ups / innermost planet views
       const MID = [0.2, 0.3] // outer planet views
-      const FAR = [0.23, 0.33] // home overview
+      const FAR = [0.2, 0.24] // home overview
       // a ramps across the planet-view range, b ramps up to the overview
       const a = THREE.MathUtils.smoothstep(dist, 25, SYSTEM_EXTENT * 0.9)
       const b = THREE.MathUtils.smoothstep(dist, SYSTEM_EXTENT, SYSTEM_EXTENT * 1.55)
@@ -138,7 +138,7 @@ export default function Effects() {
       {/* rays composite AFTER DoF so the distant sun's streaks stay crisp in
           planet views (the far background is what DoF blurs the most) */}
       {sunMesh && <primitive object={occludedRays} />}
-      <ChromaticAberration offset={[0.0004, 0.0003]} radialModulation modulationOffset={0.5} />
+      <ChromaticAberration offset={[0.00012, 0.00009]} radialModulation modulationOffset={0.5} />
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       <BrightnessContrast brightness={0.01} contrast={0.07} />
       <Vignette eskil={false} offset={0.16} darkness={0.78} />

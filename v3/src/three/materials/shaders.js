@@ -225,12 +225,16 @@ export const atmosphereShader = {
       vec3 n = normalize(vWorldNormal);
       vec3 viewDir = normalize(cameraPosition - vWorldPos);
       float d = dot(viewDir, n); // ~0 at shell silhouette, negative inward
-      float intensity = pow(clamp(-d * uInner, 0.0, 1.0), uFalloff);
+      float column = clamp(-d * uInner, 0.0, 1.0);
+      float density = pow(column * column, uFalloff);
 
       vec3 sunDir = normalize(-vWorldPos);
-      float day = clamp(dot(n, sunDir) * 0.65 + 0.45, 0.04, 1.0);
+      float day = clamp(dot(n, sunDir) * 0.65 + 0.45, 0.0, 1.0);
+      float scatter = mix(0.04, 0.85, day * day);
 
-      gl_FragColor = vec4(uColor * intensity * day * uStrength, intensity * day * uStrength);
+      // Additive blending already weights RGB by alpha. Keep the faint
+      // shadow-side scatter and the stronger sun-facing rim in one mask.
+      gl_FragColor = vec4(uColor, density * scatter * uStrength);
     }
   `,
 }
