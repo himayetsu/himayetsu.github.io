@@ -11,7 +11,7 @@ function ExperienceDetail({ item }) {
       <div className="card-meta">{item.period}</div>
       <h3 className="card-title">{item.company}</h3>
       <div className="card-sub">{item.title}</div>
-      <p className="card-desc">{item.description}</p>
+      {item.description && <p className="card-desc">{item.description}</p>}
       <div className="card-tags">
         {item.tech.map((t) => (
           <span key={t} className="card-tag">

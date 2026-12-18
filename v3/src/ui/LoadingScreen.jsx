@@ -24,18 +24,17 @@ export default function LoadingScreen() {
     <div className={`loading-screen ${hiding ? 'is-hidden' : ''}`}>
       <div className="loading-stars" aria-hidden />
       <div className="loading-center">
-        <div className="loading-kicker">HENRY LI · INTERACTIVE PORTFOLIO</div>
+        <div className="loading-kicker">PREPARING THE SOLAR SYSTEM</div>
         <div className="loading-pct">
           {pct}
           <span>%</span>
         </div>
-        <div className="loading-bar">
+        <div className="loading-bar" role="progressbar" aria-label="Preparing the solar system" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
           <div className="loading-bar-fill" style={{ width: `${pct}%` }} />
         </div>
         <div className="loading-task">{taskLabel}</div>
       </div>
       <div className="loading-footer">
-        <span>PROCEDURALLY GENERATED</span>
         <span>SEED · {SYSTEM_SEED}</span>
       </div>
     </div>

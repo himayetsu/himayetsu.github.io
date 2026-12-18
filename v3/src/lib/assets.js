@@ -38,19 +38,12 @@ const BAKERS = {
   gas: null,
 }
 
-let pipeline = null
-
 /**
- * Idempotent (StrictMode-safe): concurrent callers share the same promise.
+ * A mounted explorer owns the textures for one visit.
  * @param {Array} planets solar system config
  * @param {(fraction:number, label:string) => void} onProgress
  */
-export function generateAllAssets(planets, onProgress) {
-  if (!pipeline) pipeline = runPipeline(planets, onProgress)
-  return pipeline
-}
-
-async function runPipeline(planets, onProgress) {
+export async function generateAllAssets(planets, onProgress) {
   const tasks = []
 
   const bakeable = planets.filter((p) => BAKERS[p.type])
@@ -130,8 +123,23 @@ async function runPipeline(planets, onProgress) {
 // ---------------------------------------------------------------------------
 
 const HI_RES = { width: 1536, height: 768 }
-const hiResPromises = {}
+let hiResPromises = {}
 let bakeWorker = null
+
+// The renderer releases the GPU context on unmount. Drop the CPU copies
+// and stop high-resolution jobs when the visitor leaves the explorer.
+export function releaseAssets() {
+  bakeWorker?.terminate()
+  bakeWorker = null
+  hiResPromises = {}
+  assets.planets = {}
+  assets.moonVariants = []
+  assets.nebulae = []
+  assets.ring = null
+  assets.glow = null
+  assets.glowWarm = null
+  assets.flareGhost = null
+}
 
 function toDataTexture(buffer, width, height, srgb) {
   const tex = new THREE.DataTexture(new Uint8ClampedArray(buffer), width, height)
@@ -153,9 +161,19 @@ export function upgradePlanetTextures(def) {
       if (!bakeWorker) {
         bakeWorker = new Worker(new URL('./bakeWorker.js', import.meta.url), { type: 'module' })
       }
+      const worker = bakeWorker
+      const unsubscribe = () => {
+        worker.removeEventListener('message', onMessage)
+        worker.removeEventListener('error', onError)
+      }
+      const onError = (event) => {
+        event.preventDefault()
+        unsubscribe()
+        resolve(null) // the base textures also support focused views
+      }
       const onMessage = (e) => {
         if (e.data.id !== def.id) return
-        bakeWorker.removeEventListener('message', onMessage)
+        unsubscribe()
         const { width, height, channels, buffers } = e.data
         const out = {}
         for (const ch of channels) {
@@ -164,9 +182,10 @@ export function upgradePlanetTextures(def) {
         }
         resolve(out)
       }
-      bakeWorker.addEventListener('message', onMessage)
-      bakeWorker.postMessage({ id: def.id, type: def.type, seed: def.seed, ...HI_RES })
-    })
+      worker.addEventListener('message', onMessage)
+      worker.addEventListener('error', onError)
+      worker.postMessage({ id: def.id, type: def.type, seed: def.seed, ...HI_RES })
+    }).catch(() => null) // workers can be unavailable in restricted browsers
   }
   return hiResPromises[def.id]
 }

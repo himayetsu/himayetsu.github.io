@@ -52,21 +52,18 @@ export const experience = [
     title: 'Full Stack Software Development Intern',
     company: 'eXp Realty',
     period: 'Jan 2026 - May 2026',
-    description: 'stuff im adding later',
     tech: ['TypeScript', 'Golang', 'Node.js', 'Jest', 'Docket'],
   },
   {
     title: 'Software Engineering Intern',
     company: 'Upgraded Inc.',
     period: 'May 2025 - Sept 2025',
-    description: 'more stuff im adding later',
     tech: ['React', 'Next.js', 'Node.js', 'Tailwind CSS'],
   },
   {
     title: 'Software Engineer',
     company: 'DataAnnotation',
     period: 'Apr 2024 - Sept 2024',
-    description: 'even more stuff ill add later',
     tech: ['Java', 'C++', 'Python', 'Swift', 'Golang', 'Rust', 'SQL'],
   },
 ]
@@ -87,11 +84,5 @@ export const contact = {
     "I'm always open to discussing new projects, creative ideas, or opportunities to be part of your vision.",
   prompt: 'Recruiter or want to work together? Email me!',
   email: 'galacticfrosting@gmail.com',
-  socials: [
-    { label: 'GitHub', href: '#' },
-    { label: 'LinkedIn', href: '#' },
-    { label: 'Instagram', href: '#' },
-    { label: 'Discord', href: '#' },
-    { label: 'LeetCode', href: '#' },
-  ],
+  socials: [{ label: 'GitHub', href: 'https://github.com/himayetsu' }],
 }

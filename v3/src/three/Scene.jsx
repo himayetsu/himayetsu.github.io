@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { useExperience } from '../store/useExperience'
 import { PLANETS } from '../config/solarSystem'
 import Starfield from './Starfield'
 import Nebulae from './Nebulae'
@@ -6,6 +8,11 @@ import Planet from './Planet'
 import CameraDirector from './CameraDirector'
 
 export default function Scene() {
+  useEffect(() => {
+    const intro = window.setTimeout(() => useExperience.getState().beginIntro(), 700)
+    return () => window.clearTimeout(intro)
+  }, [])
+
   return (
     <>
       <color attach="background" args={['#020309']} />

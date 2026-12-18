@@ -1,20 +1,15 @@
 import { useExperience } from '../store/useExperience'
+import { randomSeedString } from '../lib/prng'
 import { PLANETS, PLANET_BY_ID, SYSTEM_SEED, findMoon } from '../config/solarSystem'
 
 function hint({ phase, focusId, moonId }) {
   if (phase === 'travel') {
-    const dest = moonId
-      ? findMoon(moonId)?.label
-      : focusId
-        ? PLANET_BY_ID[focusId]?.section.title
-        : 'overview'
+    const dest = findMoon(moonId)?.label || PLANET_BY_ID[focusId]?.section.title || 'overview'
     return `En route to ${dest}…`
   }
-  if (phase === 'planet') {
-    const def = PLANET_BY_ID[focusId]
-    return def?.moons.length ? 'Select a moon to inspect · ESC to return' : 'ESC to return to overview'
-  }
-  if (phase === 'moon') return 'ESC to back out'
+  if (phase === 'system') return 'Drag to orbit · Select a planet to explore'
+  if (phase === 'planet' && PLANET_BY_ID[focusId]?.moons.length) return 'Choose an entry or select a moon'
+  if (phase === 'moon') return 'Esc to return to planet'
   return ''
 }
 
@@ -25,22 +20,17 @@ export default function HUD() {
   const focusPlanet = useExperience((s) => s.focusPlanet)
   const goHome = useExperience((s) => s.goHome)
 
-  const visible = phase !== 'loading' && phase !== 'intro'
-  const busy = phase === 'travel' || phase === 'loading' || phase === 'intro'
+  if (phase === 'loading' || phase === 'intro') return null
   const hintText = hint({ phase, focusId, moonId })
 
   return (
-    <div className={`hud ${visible ? 'is-visible' : ''}`}>
-      <button className="hud-wordmark" onClick={goHome} disabled={busy}>
-        <span className="hud-wordmark-kicker">INTERACTIVE PORTFOLIO</span>
-        <span className="hud-wordmark-name">HENRY LI</span>
-      </button>
-
-      <nav className="hud-nav">
+    <div className="hud is-visible">
+      <nav className="hud-nav" aria-label="Solar system destinations">
         <button
-          className={`hud-nav-btn ${!focusId && (phase === 'system' || phase === 'travel') ? 'is-active' : ''}`}
+          className={`hud-nav-btn ${!focusId ? 'is-active' : ''}`}
+          aria-current={!focusId ? 'location' : undefined}
           onClick={goHome}
-          disabled={busy && !focusId}
+          disabled={phase === 'travel' && !focusId}
         >
           Overview
         </button>
@@ -48,6 +38,7 @@ export default function HUD() {
           <button
             key={p.id}
             className={`hud-nav-btn ${focusId === p.id ? 'is-active' : ''}`}
+            aria-current={focusId === p.id ? 'location' : undefined}
             onClick={() => focusPlanet(p.id)}
             disabled={phase === 'travel' && focusId === p.id && !moonId}
           >
@@ -55,22 +46,30 @@ export default function HUD() {
           </button>
         ))}
       </nav>
+      <select
+        className="explorer-destinations"
+        aria-label="Solar system destination"
+        value={focusId || ''}
+        onChange={(e) => e.target.value ? focusPlanet(e.target.value) : goHome()}
+      >
+        <option value="">Overview</option>
+        {PLANETS.map((p) => <option key={p.id} value={p.id}>{p.section.title}</option>)}
+      </select>
 
       {hintText && (
-        <div className="hud-hint" key={hintText}>
-          {hintText}
-        </div>
+        <div className="hud-hint" key={hintText}>{hintText}</div>
       )}
 
-      <div className="hud-seed">
-        SEED {SYSTEM_SEED}
+      <div className={`hud-seed ${focusId ? 'is-focused' : ''}`}>
+        <span title={`System seed ${SYSTEM_SEED}`}>Seed {SYSTEM_SEED}</span>
         <button
           className="hud-seed-btn"
-          title="Regenerate the solar system with a new seed"
+          aria-label="Generate a new solar system"
+          title="Generate a new solar system"
           onClick={() => {
             const url = new URL(window.location.href)
-            url.searchParams.delete('seed')
-            window.location.href = url.toString()
+            url.searchParams.set('seed', randomSeedString())
+            window.location.assign(url)
           }}
         >
           ⟳
