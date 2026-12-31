@@ -33,17 +33,16 @@ export default function Sun() {
     []
   )
 
-  // flare: soft glow on the sun itself (kept subtle) plus a pronounced ghost
-  // chain marching across the lens axis
-  const lensflare = useMemo(() => {
+  const { lensflare, glare } = useMemo(() => {
     const lf = new Lensflare()
-    lf.addElement(new LensflareElement(assets.glowWarm, 380, 0, new THREE.Color('#e0b070')))
+    const glare = new LensflareElement(assets.glowWarm, 1, 0, new THREE.Color('#d2a56d'))
+    lf.addElement(glare)
     lf.addElement(new LensflareElement(assets.flareGhost, 70, 0.32, new THREE.Color('#5d7396')))
     lf.addElement(new LensflareElement(assets.glow, 30, 0.5, new THREE.Color('#4c5f86')))
     lf.addElement(new LensflareElement(assets.flareGhost, 210, 0.72, new THREE.Color('#46597e')))
     lf.addElement(new LensflareElement(assets.glow, 52, 0.9, new THREE.Color('#3d4f73')))
     lf.addElement(new LensflareElement(assets.flareGhost, 150, 1.08, new THREE.Color('#374968')))
-    return lf
+    return { lensflare: lf, glare }
   }, [])
 
   useEffect(() => {
@@ -55,6 +54,12 @@ export default function Sun() {
 
   useFrame((state) => {
     material.uniforms.uTime.value = state.clock.elapsedTime
+    // Lensflare sizes are framebuffer pixels. Tie the glow to the sun's
+    // projected disc so it shrinks with the inner planets in the overview.
+    const height = state.size.height * state.viewport.dpr
+    const depth = Math.max(SUN_RADIUS, -state.camera.matrixWorldInverse.elements[14])
+    const diameter = height * state.camera.projectionMatrix.elements[5] * SUN_RADIUS / depth
+    glare.size = Math.min(diameter * 4.6, height * 0.48)
     // keep the flare emitter on the camera-facing surface of the sun so the
     // sun's own geometry never occludes it
     if (flareAnchorRef.current) {

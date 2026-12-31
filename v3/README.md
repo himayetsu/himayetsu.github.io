@@ -32,7 +32,9 @@ Build for production with `npm run build` / `npm run preview`.
 - **Camera**: a single director owns the camera. Travel is a gsap-eased
   parameter swept along a curved arc toward a destination that is re-computed
   every frame (planets keep orbiting), with inertial damping, mouse parallax
-  and FOV pulls. ESC walks back out (moon → planet → overview).
+  and FOV pulls. Drag sideways to orbit, down to raise the camera, or up to
+  lower it. Vertical travel is limited to 20% of the shot distance in either
+  direction. Scroll to zoom. ESC walks back out (moon → planet → overview).
 - **Rendering**: R3F + postprocessing — god rays from the sun, HDR bloom,
   focus-tracking depth of field, lens flares, chromatic aberration, film
   grain, vignette, color grade, SMAA, ACES filmic tone mapping. Real shadows

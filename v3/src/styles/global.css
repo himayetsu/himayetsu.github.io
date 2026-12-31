@@ -47,6 +47,10 @@ body {
   opacity: 1;
 }
 
+.canvas-wrap canvas {
+  touch-action: pinch-zoom;
+}
+
 /* ----------------------------------------------------------------- loading */
 
 .loading-screen {

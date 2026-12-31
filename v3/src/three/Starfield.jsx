@@ -1,34 +1,32 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
-import { Stars } from '@react-three/drei'
 import { createRng } from '../lib/prng'
 import { assets } from '../lib/assets'
 
-const STAR_PALETTE = ['#ffffff', '#cfe2ff', '#ffe9c4', '#ffd2a1', '#b8d0ff', '#f5f9ff']
+const STAR_PALETTE = ['#f5f5f4', '#eef0f3', '#faf7f2', '#dce8f5', '#f8e6d6']
 
-/** A handful of larger, colored hero stars layered over the dense drei field. */
-function BrightStars({ count = 240, size = 3.2, seed = 'bright-stars' }) {
+function StarLayer({ count, size, minLight, maxLight, seed }) {
   const { positions, colors } = useMemo(() => {
     const rng = createRng(seed)
     const pos = new Float32Array(count * 3)
     const col = new Float32Array(count * 3)
     const c = new THREE.Color()
     for (let i = 0; i < count; i++) {
-      // random direction, pushed to a far shell
+      // Evenly distributed directions on a distant shell.
       const u = rng.range(-1, 1)
       const theta = rng.range(0, Math.PI * 2)
-      const r = rng.range(380, 470)
+      const r = rng.range(600, 720)
       const s = Math.sqrt(1 - u * u)
       pos[i * 3] = s * Math.cos(theta) * r
       pos[i * 3 + 1] = u * r
       pos[i * 3 + 2] = s * Math.sin(theta) * r
-      c.set(rng.pick(STAR_PALETTE)).multiplyScalar(rng.range(0.5, 1.0))
+      c.set(rng.pick(STAR_PALETTE)).multiplyScalar(rng.range(minLight, maxLight))
       col[i * 3] = c.r
       col[i * 3 + 1] = c.g
       col[i * 3 + 2] = c.b
     }
     return { positions: pos, colors: col }
-  }, [count, seed])
+  }, [count, seed, minLight, maxLight])
 
   return (
     <points raycast={() => null}>
@@ -43,7 +41,7 @@ function BrightStars({ count = 240, size = 3.2, seed = 'bright-stars' }) {
         transparent
         depthWrite={false}
         blending={THREE.AdditiveBlending}
-        sizeAttenuation
+        sizeAttenuation={false}
       />
     </points>
   )
@@ -52,9 +50,10 @@ function BrightStars({ count = 240, size = 3.2, seed = 'bright-stars' }) {
 export default function Starfield() {
   return (
     <group>
-      <Stars radius={420} depth={140} count={6000} factor={4.5} saturation={0.18} fade speed={0.6} />
-      <BrightStars count={220} size={3.4} seed="bright-a" />
-      <BrightStars count={120} size={5.5} seed="bright-b" />
+      {/* Sizes are in CSS pixels so stars stay pinpoints throughout camera travel. */}
+      <StarLayer count={5980} size={2.25} minLight={0.14} maxLight={0.40} seed="faint-stars" />
+      <StarLayer count={300} size={3.1} minLight={0.42} maxLight={0.74} seed="bright-a" />
+      <StarLayer count={60} size={4.2} minLight={0.76} maxLight={1.05} seed="bright-b" />
     </group>
   )
 }

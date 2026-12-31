@@ -26,6 +26,7 @@ const OVERVIEW_POS = new THREE.Vector3(0, SYSTEM_EXTENT * 0.75, SYSTEM_EXTENT * 
 const INTRO_POS = new THREE.Vector3(-SYSTEM_EXTENT * 1.3, SYSTEM_EXTENT * 0.95, SYSTEM_EXTENT * 1.9)
 const DRIFT = SYSTEM_EXTENT * 0.03
 const OVERVIEW_FOV = 58
+const MAX_LIFT = 0.2 // fraction of the camera-to-target distance
 
 const _p = new THREE.Vector3()
 const _m = new THREE.Vector3()
@@ -35,6 +36,7 @@ const _right = new THREE.Vector3()
 const _fwd = new THREE.Vector3()
 const _look = new THREE.Vector3()
 const _off = new THREE.Vector3()
+const _orbit = new THREE.Spherical()
 const _aim = new THREE.Vector3()
 const _c = new THREE.Vector3()
 
@@ -188,6 +190,8 @@ export default function CameraDirector() {
     fov: { value: OVERVIEW_FOV },
     yaw: 0,
     yawTarget: 0,
+    lift: 0,
+    liftTarget: 0,
     zoom: 1,
     zoomTarget: 1,
     traveling: false,
@@ -199,22 +203,27 @@ export default function CameraDirector() {
   // drags by the e.delta threshold in each body's onClick handler)
   useEffect(() => {
     const el = gl.domElement
-    let dragging = false
+    let activePointer = null
     let lastX = 0
+    let lastY = 0
 
     const onDown = (e) => {
-      if (e.button !== 0) return
-      dragging = true
+      if (e.button !== 0 || !e.isPrimary) return
+      activePointer = e.pointerId
       lastX = e.clientX
+      lastY = e.clientY
     }
     const onMove = (e) => {
-      if (!dragging) return
+      if (e.pointerId !== activePointer) return
       const dx = e.clientX - lastX
+      const dy = e.clientY - lastY
       lastX = e.clientX
+      lastY = e.clientY
       r.yawTarget -= dx * 0.005
+      r.liftTarget = THREE.MathUtils.clamp(r.liftTarget + dy / el.clientHeight, -MAX_LIFT, MAX_LIFT)
     }
-    const onUp = () => {
-      dragging = false
+    const onUp = (e) => {
+      if (e.pointerId === activePointer) activePointer = null
     }
     // scroll to zoom (±20% of the default framing). Attached to the canvas
     // only, so scrolling inside HTML panels/modals never zooms the scene.
@@ -229,11 +238,13 @@ export default function CameraDirector() {
     el.addEventListener('pointerdown', onDown)
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
     el.addEventListener('wheel', onWheel, { passive: true })
     return () => {
       el.removeEventListener('pointerdown', onDown)
       window.removeEventListener('pointermove', onMove)
       window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
       el.removeEventListener('wheel', onWheel)
     }
   }, [gl, r])
@@ -242,7 +253,8 @@ export default function CameraDirector() {
     const startTravel = (state) => {
       r.startPos.copy(r.pos)
       r.startTarget.copy(r.target)
-      r.yawTarget = 0 // user rotation + zoom reset for each new shot
+      r.yawTarget = 0 // return to the authored framing for each new shot
+      r.liftTarget = 0
       r.zoomTarget = 1
       computeDesired(state, 0, 0, r.desiredPos, r.desiredTarget)
 
@@ -294,12 +306,21 @@ export default function CameraDirector() {
     const time = state.clock.elapsedTime
 
     r.yaw = THREE.MathUtils.damp(r.yaw, r.yawTarget, 5, dt)
+    r.lift = THREE.MathUtils.damp(r.lift, r.liftTarget, 5, dt)
     r.zoom = THREE.MathUtils.damp(r.zoom, r.zoomTarget, 6, dt)
 
     if (st.phase !== 'loading') {
       computeDesired(st, time, r.yaw, r.desiredPos, r.desiredTarget)
       // user zoom scales the camera's offset from the current subject
       _off.copy(r.desiredPos).sub(r.desiredTarget).multiplyScalar(r.zoom)
+      if (r.lift !== 0) {
+        // Change height on the orbit so vertical drags preserve zoom and azimuth.
+        _orbit.setFromVector3(_off)
+        const heightFraction = _off.y / _orbit.radius + r.lift
+        _orbit.phi = Math.acos(THREE.MathUtils.clamp(heightFraction, -1, 1))
+        _orbit.makeSafe()
+        _off.setFromSpherical(_orbit)
+      }
       r.desiredPos.copy(r.desiredTarget).add(_off)
     }
 

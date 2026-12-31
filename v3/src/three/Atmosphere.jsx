@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { atmosphereShader } from './materials/shaders'
 
 /** Additive scattering shell rendered on the back faces of an enlarged sphere. */
-export default function Atmosphere({ radius, color, strength = 1, shell = 1.14 }) {
+export default function Atmosphere({ radius, color, strength = 1, shell = 1.09 }) {
   const material = useMemo(() => {
     const silhouetteCos = Math.sqrt(Math.max(1 - 1 / (shell * shell), 0.02))
     return new THREE.ShaderMaterial({
@@ -24,7 +24,7 @@ export default function Atmosphere({ radius, color, strength = 1, shell = 1.14 }
 
   return (
     <mesh material={material} scale={shell} raycast={() => null}>
-      <sphereGeometry args={[radius, 32, 16]} />
+      <sphereGeometry args={[radius, 48, 24]} />
     </mesh>
   )
 }
